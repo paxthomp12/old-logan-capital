@@ -257,7 +257,7 @@ function updateStockDisplay(ticker, data) {
 }
 
 async function loadAllStockPrices() {
-    const tickers = ['OSCR', 'ATEX', 'DFTX', 'INTC', 'RSKD'];
+    const tickers = ['ATEX', 'DFTX', 'INTC', 'RSKD'];
 
     for (const ticker of tickers) {
         const data = await fetchStockData(ticker);
