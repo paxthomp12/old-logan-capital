@@ -597,7 +597,7 @@ async function loadPendingReviews() {
 
 async function startReview(submissionId) {
     try {
-        const response = await fetch(`${API_URL}/submissions/${submissionId}`);
+        const response = await fetch(`${API_URL}/submissions/${submissionId}`, { credentials: 'include' });
         if (!response.ok) throw new Error('Failed to load submission');
 
         const submission = await response.json();

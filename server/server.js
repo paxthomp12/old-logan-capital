@@ -8,6 +8,7 @@ const bcrypt = require('bcryptjs');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 
@@ -82,7 +83,6 @@ app.use(cors({
     credentials: true
 }));
 app.use(express.json());
-app.use(express.static(path.join(__dirname, '..')));
 
 app.use(session({
     secret: 'OLC-watchlist-secret-key-2025',
@@ -130,6 +130,27 @@ function requireAuth(req, res, next) {
         res.status(401).json({ error: 'Not authenticated' });
     }
 }
+
+// SHA-256 of the random migration token; the token itself is never committed
+const EXPORT_TOKEN_SHA256 = 'f041234fc98778f4a6b24b494657ae3d5886a49978c07e839e4e465c17c24d5c';
+
+function hasExportToken(req) {
+    const token = (req.get('Authorization') || '').replace(/^Bearer /, '');
+    const hash = crypto.createHash('sha256').update(token).digest();
+    return crypto.timingSafeEqual(hash, Buffer.from(EXPORT_TOKEN_SHA256, 'hex'));
+}
+
+// Everything under /api requires a login except these routes
+const PUBLIC_API = /^\/(login|logout|me|stock\/[^/]+)\/?$/i;
+app.use('/api', (req, res, next) => {
+    if (PUBLIC_API.test(req.path) || hasExportToken(req)) return next();
+    requireAuth(req, res, next);
+});
+
+app.get('/api/admin/export-db', (req, res) => {
+    if (!hasExportToken(req)) return res.status(404).json({ error: 'Not Found' });
+    res.type('application/octet-stream').send(Buffer.from(db.getDatabase().export()));
+});
 
 // ===== AUTHENTICATION ROUTES =====
 
@@ -996,9 +1017,6 @@ async function startServer() {
 
         app.listen(PORT, () => {
             console.log(`\n✅ Watchlist Management Server running on http://localhost:${PORT}`);
-            console.log(`\n📊 Default login credentials:`);
-            console.log(`   Username: paxton | sam | alex | garett`);
-            console.log(`   Password: OLCTeam2025\n`);
 
             // Log Discord webhook status
             if (process.env.DISCORD_WEBHOOK_URL) {
