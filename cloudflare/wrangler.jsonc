@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "olc-watchlist-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "routes": [{ "pattern": "api.oldlogancapital.com", "custom_domain": true }],
+  "observability": { "enabled": true },
+  "vars": { "ENVIRONMENT": "production" },
+  // One SQLite-backed Durable Object replaces Render's process + paid disk.
+  "durable_objects": { "bindings": [{ "name": "WATCHLIST", "class_name": "WatchlistServer" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["WatchlistServer"] }],
+  // Sundays 21:00 UTC = 4pm EST, the same fixed UTC-5 schedule server.js used.
+  "triggers": { "crons": ["0 21 * * SUN"] }
+  // Secrets: DISCORD_WEBHOOK_URL, ADMIN_TOKEN (migration only; delete afterwards)
+}
